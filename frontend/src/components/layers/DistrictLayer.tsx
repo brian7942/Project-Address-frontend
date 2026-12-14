@@ -10,6 +10,7 @@ import type {
   GeoJsonObject,
 } from "geojson";
 import { provinceKeyFromHasc } from "@/lib/adminKeys";
+import { MAP_STROKE } from "@/lib/style";
 
 type Props = {
   country: "LAO";
@@ -97,15 +98,15 @@ export default function DistrictLayer({
 
   // 스타일
   const base = useMemo<PathOptions>(
-    () => ({ color: "#1f2937", weight: 1, opacity: 0.9, fill: true, fillOpacity: 0.05 }),
+    () => ({ color: MAP_STROKE.district, weight: 1, opacity: 0.9, fill: true, fillOpacity: 0.05 }),
     []
   );
   const hover = useMemo<PathOptions>(
-    () => ({ color: "#06b6d4", weight: 2, opacity: 1, fill: true, fillOpacity: 0.08 }),
+    () => ({ color: MAP_STROKE.hover, weight: 2, opacity: 1, fill: true, fillOpacity: 0.08 }),
     []
   );
   const selected = useMemo<PathOptions>(
-    () => ({ color: "#f97316", weight: 3, opacity: 1, fill: true, fillOpacity: 0.12 }),
+    () => ({ color: MAP_STROKE.selected, weight: 3, opacity: 1, fill: true, fillOpacity: 0.12 }),
     []
   );
 

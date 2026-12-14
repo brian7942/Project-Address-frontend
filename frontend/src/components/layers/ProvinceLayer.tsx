@@ -14,6 +14,7 @@ import L, {
   PathOptions,
 } from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MAP_STROKE } from "@/lib/style";
 
 type AdminGeom = Feature<Polygon | MultiPolygon, any>;
 type FC = FeatureCollection<Geometry, any>;
@@ -49,9 +50,9 @@ function ensureName(f: any): string {
   );
 }
 
-const base: PathOptions = { color: "#2563eb", weight: 1, fill: true, fillOpacity: 0.06 };
-const hover: PathOptions = { ...base, weight: 2, color: "#10b981", fillOpacity: 0.1 };
-const selectedStyle: PathOptions = { ...base, weight: 3, color: "#ef4444", fillOpacity: 0.15 };
+const base: PathOptions = { color: MAP_STROKE.base, weight: 1, fill: true, fillOpacity: 0.06 };
+const hover: PathOptions = { ...base, weight: 2, color: MAP_STROKE.hover, fillOpacity: 0.1 };
+const selectedStyle: PathOptions = { ...base, weight: 3, color: MAP_STROKE.selected, fillOpacity: 0.15 };
 
 export default function ProvinceLayer({
   country,

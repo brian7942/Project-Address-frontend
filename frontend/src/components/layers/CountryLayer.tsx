@@ -5,6 +5,7 @@ import L from "leaflet";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Feature, FeatureCollection, GeoJsonProperties } from "geojson";
 import type { PathOptions } from "leaflet";
+import { MAP_STROKE } from "@/lib/style";
 
 type G = GeoJSON.Polygon | GeoJSON.MultiPolygon;
 type ISO3 = "LAO";
@@ -100,9 +101,9 @@ export default function CountryLayer({
   const [visibleIso, setVisibleIso] = useState<string | null>(null);
 
   // 스타일
-  const base = useMemo<PathOptions>(() => ({ color: "#2563eb", weight: 1, fill: true, fillOpacity: 0.04 }), []);
-  const hover = useMemo<PathOptions>(() => ({ ...base, weight: 2, color: "#10b981", fillOpacity: 0.08 }), [base]);
-  const selected = useMemo<PathOptions>(() => ({ ...base, weight: 3, color: "#ef4444", fillOpacity: 0.12 }), [base]);
+  const base = useMemo<PathOptions>(() => ({ color: MAP_STROKE.base, weight: 1, fill: true, fillOpacity: 0.04 }), []);
+  const hover = useMemo<PathOptions>(() => ({ ...base, weight: 2, color: MAP_STROKE.hover, fillOpacity: 0.08 }), [base]);
+  const selected = useMemo<PathOptions>(() => ({ ...base, weight: 3, color: MAP_STROKE.selected, fillOpacity: 0.12 }), [base]);
 
   // 라오스 ADM0 로드
   useEffect(() => {

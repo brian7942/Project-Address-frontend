@@ -24,3 +24,6 @@ html, body, #__next { height: 100%; }
   from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+
+/* 기본 OSM 타일의 채도를 낮춰, 경계선(슬레이트/주황)이 도로·라벨에 묻히지 않게 한다 */
+.leaflet-tile-pane { filter: saturate(0.45) brightness(1.03); }

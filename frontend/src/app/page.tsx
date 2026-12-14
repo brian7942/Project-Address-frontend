@@ -6,8 +6,8 @@ import type { FeatureCollection, Geometry, GeoJsonProperties, Feature } from "ge
 import type { Map as LeafletMap, LatLngBoundsLiteral } from "leaflet";
 import { provinceKeyFromHasc } from "@/lib/adminKeys";
 
-// shadcn/ui
-import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
+import AddressBar, { type Option } from "@/components/AddressBar";
+import SelectionCard from "@/components/SelectionCard";
 
 // CSR 전용
 const MapBase = dynamic(() => import("@/components/MapBase"), { ssr: false });
@@ -17,7 +17,6 @@ const DistrictLayer = dynamic(() => import("@/components/layers/DistrictLayer"),
 
 type FC = FeatureCollection<Geometry, GeoJsonProperties>;
 type F = Feature<Geometry, GeoJsonProperties>;
-type Option = { value: string; label: string };
 
 // 페이지 로컬 UI 상태 타입 (드롭다운 값 보관용)
 type AdminUI = {
@@ -82,6 +81,9 @@ function normalizeAdmName(s?: string | null) {
     .replace(/[^a-z]/g, "")
     .replace(/kh/g, "x")
     .replace(/ph/g, "f");
+}
+function count(n: number, noun: string): string {
+  return n > 0 ? `${n} ${noun}${n === 1 ? "" : "s"}` : "";
 }
 // ---------------------------------------------
 
@@ -194,43 +196,32 @@ export default function Page() {
     return () => el.removeEventListener("click", onClick);
   }, [map]);
 
-  function SelectField({
-    value,
-    onChange,
-    options,
-    disabled,
-    placeholder,
-  }: {
-    value?: string;
-    onChange: (v: string | undefined) => void;
-    options: Option[];
-    disabled?: boolean;
-    placeholder: string;
-  }) {
-    return (
-      <Select value={value ?? ""} onValueChange={(v: string) => onChange(v || undefined)} disabled={disabled}>
-        <SelectTrigger className="w-full h-8 rounded-md bg-white shadow-sm ring-1 ring-black/5 px-2 text-xs" aria-label={placeholder}>
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent sideOffset={4} className="rounded-md z-[3000] p-0 text-xs">
-          {options.map((o) => (
-            <SelectItem key={o.value} value={o.value} className="text-xs py-1.5">
-              {o.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    );
-  }
+  // 지도 왼쪽 아래 카드: 가장 아래 단계에서 고른 행정 단위
+  const pickedDistrict = districtOpts.find((o) => o.value === admin.district);
+  const card = pickedDistrict
+    ? { title: pickedDistrict.label, code: null, detail: selectedProvinceName ?? "" }
+    : selectedProvinceId
+      ? {
+          title: selectedProvinceName ?? selectedProvinceId,
+          code: selectedProvinceId,
+          detail: count(districtOpts.length, "district"),
+        }
+      : admin.country
+        ? {
+            title: countryOpts.find((o) => o.value === admin.country)?.label ?? admin.country,
+            code: admin.country,
+            detail: count(provinceOpts.length, "province"),
+          }
+        : null;
 
   return (
     <div>
       <div className="mx-auto px-1 md:px-2">
         <div className="rounded-lg shadow-md ring-1 ring-black/5 bg-white">
-          <div className="relative h-[70dvh] md:h-[calc(100dvh-6.5rem)] lg:h-[calc(100dvh-6rem)]">
+          <div className="relative h-[calc(100dvh-6.5rem)] lg:h-[calc(100dvh-6rem)]">
             {/* 지도 */}
             <div className="absolute inset-0 rounded-xl overflow-hidden"></div>
-            <MapBase onReady={setMap} framed={false}>
+            <MapBase onReady={setMap}>
               {/* 나라 경계 */}
               <CountryLayer
                 key={`country-${resetTick}-${admin.country || "ALL"}`}
@@ -307,62 +298,30 @@ export default function Page() {
               onClick={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
             >
-              <div className="flex items-end gap-1.5 whitespace-nowrap max-w-[calc(100vw-1rem)] overflow-x-auto">
-                {/* Country */}
-                <div className="w-36">
-                  <SelectField
-                    value={admin.country}
-                    onChange={(v) => {
-                      setAdmin({ country: v || "", state: "", district: "" });
-                      setSelectedProvinceId(null);
-                      setSelectedProvinceName(null);
-                    }}
-                    options={countryOpts}
-                    placeholder="Country"
-                  />
-                </div>
-
-                {/* Province */}
-                {admin.country && (
-                  <div className="w-44 transition-all duration-200 ease-out">
-                    <SelectField
-                      value={selectedProvinceId ?? ""}
-                      onChange={(v) => {
-                        // 드롭다운에서 고를 때: id와 name을 동시에 세팅
-                        const picked = provinceOpts.find((o) => o.value === (v ?? ""));
-                        setSelectedProvinceId(v || null);
-                        setSelectedProvinceName(picked?.label ?? null);
-                        setAdmin((prev: AdminUI) => ({ ...prev, state: v || "", district: "" }));
-                      }}
-                      options={provinceOpts}
-                      disabled={!admin.country}
-                      placeholder="Province"
-                    />
-                  </div>
-                )}
-
-                {/* District */}
-                {admin.state && (
-                  <div className="w-40 transition-all duration-200 ease-out">
-                    <SelectField
-                      value={admin.district ?? ""}
-                      onChange={(v) => setAdmin((prev: AdminUI) => ({ ...prev, district: v || "" }))}
-                      options={districtOpts}
-                      disabled={!admin.state}
-                      placeholder="District"
-                    />
-                  </div>
-                )}
-
-                {/* 예시: 주소 생성 버튼 (원하면 노출) */}
-                {/* <button
-                  onClick={generate}
-                  className="ml-2 rounded-md border px-2 py-1 text-xs bg-white hover:bg-gray-50"
-                >
-                  Copy Address
-                </button> */}
-              </div>
+              <AddressBar
+                country={admin.country}
+                province={selectedProvinceId ?? ""}
+                district={admin.district}
+                countryOpts={countryOpts}
+                provinceOpts={provinceOpts}
+                districtOpts={districtOpts}
+                onCountry={(v) => {
+                  setAdmin({ country: v, state: "", district: "" });
+                  setSelectedProvinceId(null);
+                  setSelectedProvinceName(null);
+                }}
+                onProvince={(v) => {
+                  // 드롭다운에서 고를 때: id와 name을 동시에 세팅
+                  const picked = provinceOpts.find((o) => o.value === v);
+                  setSelectedProvinceId(v || null);
+                  setSelectedProvinceName(picked?.label ?? null);
+                  setAdmin((prev: AdminUI) => ({ ...prev, state: v, district: "" }));
+                }}
+                onDistrict={(v) => setAdmin((prev: AdminUI) => ({ ...prev, district: v }))}
+              />
             </div>
+
+            {card && <SelectionCard {...card} />}
           </div>
         </div>
       </div>
