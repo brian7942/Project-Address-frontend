@@ -1,6 +1,6 @@
 "use client";
 
-import { GeoJSON } from "react-leaflet";
+import { GeoJSON, useMap } from "react-leaflet";
 import L, { PathOptions, LatLngBoundsLiteral } from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
@@ -16,6 +16,8 @@ type Props = {
   country: "LAO";
   /** Province 식별자: 코드(id) 또는 이름 */
   provinceCode: string | null;
+  /** 드롭다운 등 바깥에서 고른 District id. 지도에서 강조하고 그 위치로 확대한다. */
+  selectedId?: string | null;
   visible?: boolean;
   pane?: string;
   onSelect?: (info: {
@@ -88,10 +90,13 @@ function pickDistrictName(props: Record<string, unknown>): string | undefined {
 export default function DistrictLayer({
   country,
   provinceCode,
+  selectedId,
   visible = true,
   pane,
   onSelect,
 }: Props) {
+  const map = useMap();
+  const geoRef = useRef<L.GeoJSON | null>(null);
   const [fc, setFc] = useState<FCAny | null>(null);
   const [filtered, setFiltered] = useState<FCAny | null>(null);
   const selectedRef = useRef<L.Path | null>(null);
@@ -153,6 +158,35 @@ export default function DistrictLayer({
     });
     setFiltered({ type: "FeatureCollection", features: feats });
   }, [fc, provinceCode]);
+
+  // 바깥(드롭다운)에서 District를 고르면 지도에서도 강조하고 확대한다.
+  // 지도 클릭으로 고른 경우엔 이미 selectedRef가 그 레이어라서 아무것도 하지 않는다.
+  useEffect(() => {
+    const group = geoRef.current;
+    if (!group) return;
+    const prev = selectedRef.current;
+
+    if (!selectedId) {
+      prev?.setStyle(base);
+      selectedRef.current = null;
+      return;
+    }
+
+    let target: L.Path | undefined;
+    group.eachLayer((ly) => {
+      if ((ly as unknown as { __id?: string }).__id === selectedId) target = ly as L.Path;
+    });
+    if (!target || target === prev) return;
+
+    prev?.setStyle(base);
+    selectedRef.current = target;
+    target.setStyle(selected);
+    target.bringToFront?.();
+    if (target instanceof L.Polygon) {
+      const b = target.getBounds();
+      if (b.isValid()) map.fitBounds(b, { padding: [12, 12] });
+    }
+  }, [selectedId, filtered, base, selected, map]);
 
   // 선택 기준 id
   function getId(feature?: Feature<Geometry, unknown>): string {
@@ -234,6 +268,9 @@ export default function DistrictLayer({
 
   return (
     <GeoJSON
+      ref={(ref: L.GeoJSON | null) => {
+        geoRef.current = ref;
+      }}
       key={country + (provinceCode ?? "")}
       data={filtered as unknown as GeoJsonObject}
       style={styleFn}

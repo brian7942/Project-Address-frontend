@@ -269,6 +269,7 @@ export default function Page() {
                   key={`dist-${resetTick}-${admin.country}-${selectedProvinceId || selectedProvinceName}`}
                   country={admin.country as "LAO"}
                   provinceCode={selectedProvinceId ?? selectedProvinceName ?? null}
+                  selectedId={admin.district || null}
                   visible={true}
                   onSelect={(
                     info: {
