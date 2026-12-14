@@ -2,7 +2,7 @@
 
 import { GeoJSON, useMap } from "react-leaflet";
 import L from "leaflet";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Feature, FeatureCollection, GeoJsonProperties } from "geojson";
 import type { PathOptions } from "leaflet";
 
@@ -126,15 +126,15 @@ export default function CountryLayer({
     };
   }, []);
 
-  // 전체 보기
-  const fitAll = () => {
+  // 전체 보기 (fc/map이 바뀔 때만 새로 만들어지므로 effect deps에 넣어도 재실행 시점은 그대로)
+  const fitAll = useCallback(() => {
     if (!fc) return;
     const b = L.geoJSON(fc as any).getBounds();
     if (b.isValid()) map.fitBounds(b, { padding: [BASE_PADDING, BASE_PADDING], maxZoom: 6 });
-  };
+  }, [fc, map]);
 
   // ✅ 목표 줌/중심을 미리 계산해서 애니메이션 1회만 수행
-  function flyToCountry(bounds: L.LatLngBounds, iso?: string) {
+  const flyToCountry = useCallback((bounds: L.LatLngBounds, iso?: string) => {
     if (!bounds.isValid()) return;
 
     // 1) 경계를 담기 위한 기본 줌(대칭 패딩) 계산 — 타입 안전한 오버로드 사용
@@ -160,14 +160,13 @@ export default function CountryLayer({
 
     // 5) 단 한번의 flyTo로 이동
     map.flyTo(targetCenter, targetZ, { duration: 0.6 });
-  }
+  }, [map]);
 
-  // 초기: 두 나라 전체
+  // 초기: 전체 보기
   useEffect(() => {
     if (!fc) return;
     fitAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fc]);
+  }, [fc, fitAll]);
 
   // 상위 상태(드롭다운/리셋) 변화에 따라 표시/이동
   useEffect(() => {
@@ -197,7 +196,7 @@ export default function CountryLayer({
     const b = L.geoJSON(feature as any).getBounds();
     flyToCountry(b, adminCountry);
     selectedIsoRef.current = adminCountry;
-  }, [adminCountry, fc, map, base, selected]);
+  }, [adminCountry, fc, base, selected, fitAll, flyToCountry]);
 
   function onEachFeature(feature: Feature<G, GeoJsonProperties>, layer: L.Layer) {
     const props = feature.properties ?? {};
