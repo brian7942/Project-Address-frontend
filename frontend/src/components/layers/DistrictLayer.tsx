@@ -119,7 +119,6 @@ export default function DistrictLayer({
         if (!aborted) setFc(j);
       } catch (e) {
         if (!aborted) setFc(null);
-        // eslint-disable-next-line no-console
         console.error("[DistrictLayer] fetch failed:", e);
       }
     }

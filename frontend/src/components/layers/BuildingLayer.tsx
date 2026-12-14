@@ -5,14 +5,12 @@ import L, { PathOptions, LatLng } from "leaflet";
 import { useMemo, useRef } from "react";
 import type {
   Feature,
-  FeatureCollection,
   Geometry,
   GeoJsonObject,
 } from "geojson";
 import type { BuildingFC, BuildingProperties } from "@/types/geo";
 
 type F = Feature<Geometry, BuildingProperties>;
-type FC = FeatureCollection<Geometry, BuildingProperties>;
 
 type Props = {
   data: BuildingFC;                   // 건물 FC (Point 중심)

@@ -35,7 +35,7 @@ export default function StaticLayer({
   );
 
   // ✅ react-leaflet의 타입과 일치: feature는 optional, 제네릭 any
-  const styleFn: L.StyleFunction<any> = (feature?: Feature<Geometry, any>) => {
+  const styleFn: L.StyleFunction<any> = (_feature?: Feature<Geometry, any>) => {
     // 필요시 feature?.properties 로 분기
     return base;
   };
