@@ -12,13 +12,9 @@
     "data:countries": "pnpm run data:countries:download && pnpm run data:countries:build",
     "fetch:adm1": "node scripts/fetch-adm1.mjs",
     "fetch:laos": "node scripts/fetch-adm1.mjs --country=LA",
-    "fetch:cambodia": "node scripts/fetch-adm1.mjs --country=KH",
-    "simplify:adm1": "pnpm dlx mapshaper public/data/laos_provinces.geojson -simplify 15% keep-shapes -o format=geojson precision=5 public/data/laos_provinces.geojson && pnpm dlx mapshaper public/data/cambodia_provinces.geojson -simplify 15% keep-shapes -o format=geojson precision=5 public/data/cambodia_provinces.geojson",
+    "simplify:adm1": "pnpm dlx mapshaper public/data/laos_provinces.geojson -simplify 15% keep-shapes -o format=geojson precision=5 public/data/laos_provinces.geojson",
     "fetch:adm1:direct": "node scripts/fetch-adm1-direct.mjs",
-    "fetch:laos:direct": "node scripts/fetch-adm1-direct.mjs --country=LA",
-    "fetch:cambodia:direct": "node scripts/fetch-adm1-direct.mjs --country=KH",
-    "fetch:adm0": "node scripts/fetch-adm0.mjs --retries=6 --timeout=20000 --pin=main",
-    "fetch:all": "pnpm run fetch:adm0 && pnpm run fetch:adm1"
+    "fetch:laos:direct": "node scripts/fetch-adm1-direct.mjs --country=LA"
   },
   "dependencies": {
     "@radix-ui/react-select": "^2.2.6",

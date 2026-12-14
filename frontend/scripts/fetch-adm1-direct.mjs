@@ -19,18 +19,6 @@ const SOURCES = {
     'https://cdn.jsdelivr.net/gh/wmgeolab/geoBoundaries@9469f09/releaseData/gbOpen/LAO/ADM1/geoBoundaries-LAO-ADM1.geojson',
     'https://cdn.jsdelivr.net/gh/wmgeolab/geoBoundaries@9469f09/releaseData/gbOpen/LAO/ADM1/geoBoundaries-LAO-ADM1_simplified.geojson',
   ],
-  KH: [
-    'https://raw.githubusercontent.com/wmgeolab/geoBoundaries/main/releaseData/gbOpen/KHM/ADM1/geoBoundaries-KHM-ADM1.geojson',
-    'https://raw.githubusercontent.com/wmgeolab/geoBoundaries/main/releaseData/gbOpen/KHM/ADM1/geoBoundaries-KHM-ADM1_simplified.geojson',
-    'https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/KHM/ADM1/geoBoundaries-KHM-ADM1.geojson',
-    'https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/KHM/ADM1/geoBoundaries-KHM-ADM1_simplified.geojson',
-    'https://cdn.jsdelivr.net/gh/wmgeolab/geoBoundaries@main/releaseData/gbOpen/KHM/ADM1/geoBoundaries-KHM-ADM1.geojson',
-    'https://cdn.jsdelivr.net/gh/wmgeolab/geoBoundaries@main/releaseData/gbOpen/KHM/ADM1/geoBoundaries-KHM-ADM1_simplified.geojson',
-    'https://github.com/wmgeolab/geoBoundaries/raw/9469f09/releaseData/gbOpen/KHM/ADM1/geoBoundaries-KHM-ADM1.geojson',
-    'https://github.com/wmgeolab/geoBoundaries/raw/9469f09/releaseData/gbOpen/KHM/ADM1/geoBoundaries-KHM-ADM1_simplified.geojson',
-    'https://cdn.jsdelivr.net/gh/wmgeolab/geoBoundaries@9469f09/releaseData/gbOpen/KHM/ADM1/geoBoundaries-KHM-ADM1.geojson',
-    'https://cdn.jsdelivr.net/gh/wmgeolab/geoBoundaries@9469f09/releaseData/gbOpen/KHM/ADM1/geoBoundaries-KHM-ADM1_simplified.geojson',
-  ],
 };
 
 const args = Object.fromEntries(process.argv.slice(2).map(a => {
@@ -38,6 +26,11 @@ const args = Object.fromEntries(process.argv.slice(2).map(a => {
   return [k, v];
 }));
 const targets = (args.country ? [args.country] : ['LA']).map(c => c.toUpperCase());
+const unknown = targets.filter(cc => !SOURCES[cc]);
+if (unknown.length) {
+  console.error(`Invalid --country: ${unknown.join(', ')} (use LA)`);
+  process.exit(1);
+}
 const outdir = args.outdir || 'public/data';
 await fs.mkdir(outdir, { recursive: true });
 
@@ -110,7 +103,7 @@ for (const cc of targets) {
 
   const raw = JSON.parse(await fs.readFile(tmp, 'utf8'));
   if (Array.isArray(raw.features)) raw.features.forEach(f => normalizeProps(f, cc));
-  const outfile = path.join(outdir, cc === 'LA' ? 'laos_provinces.geojson' : 'cambodia_provinces.geojson');
+  const outfile = path.join(outdir, 'laos_provinces.geojson');
   await fs.writeFile(outfile, JSON.stringify(raw));
   await fs.rm(tmp, { force: true });
   console.log(`✔ Saved ${outfile}`);

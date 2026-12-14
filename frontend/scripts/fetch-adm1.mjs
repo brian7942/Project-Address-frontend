@@ -16,11 +16,11 @@ const args = Object.fromEntries(
 );
 let subset = targets;
 if (args.country) {
-  const m = { LA: 'LAO', KH: 'KHM', LAO: 'LAO', KHM: 'KHM' };
+  const m = { LA: 'LAO', LAO: 'LAO' };
   const want = m[args.country.toUpperCase()];
   subset = targets.filter(t => t.iso3 === want);
   if (!subset.length) {
-    console.error('Invalid --country (use LA|KH)');
+    console.error('Invalid --country (use LA)');
     process.exit(1);
   }
 }
