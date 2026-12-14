@@ -9,6 +9,7 @@ import type {
   Geometry,
   GeoJsonObject,
 } from "geojson";
+import { provinceKeyFromHasc } from "@/lib/adminKeys";
 
 type Props = {
   country: "LAO";
@@ -41,6 +42,7 @@ function normalizeAdmName(s?: string | null) {
 
 function pickProvinceCode(props: Record<string, unknown>): string | undefined {
   const v =
+    provinceKeyFromHasc(props) ??
     (props.GID_1 as string | number | undefined) ??
     (props.ADM1_PCODE as string | number | undefined) ??
     (props.PCODE as string | number | undefined) ??

@@ -28,11 +28,11 @@ type Props = {
 
 function ensureId(f: any): string {
   const p = f?.properties ?? {};
-  // geoBoundaries 표준 필드(shapeID/shapeISO)를 우선 사용
+  // ISO 3166-2 코드(shapeISO)를 우선 사용: District 데이터의 HASC_2와 코드로 연결된다(lib/adminKeys.ts)
   const id =
     p.id ??
-    p.shapeID ??
     p.shapeISO ??
+    p.shapeID ??
     f?.id ??
     null;
   return id != null ? String(id) : `${p.country ?? "XX"}-${Math.random().toString(36).slice(2)}`;

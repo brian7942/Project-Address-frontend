@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import type { FeatureCollection, Geometry, GeoJsonProperties, Feature } from "geojson";
 import type { Map as LeafletMap, Layer, LatLngBoundsLiteral } from "leaflet";
 import type { BuildingFC, BuildingProperties } from "@/types/geo";
+import { provinceKeyFromHasc } from "@/lib/adminKeys";
 
 // shadcn/ui
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
@@ -34,7 +35,8 @@ type AdminUI = {
 function pickProvinceCode(props: Record<string, unknown>): string | undefined {
   const p = props as Record<string, unknown>;
   const v =
-    (p.GID_1 ??
+    (provinceKeyFromHasc(p) ??
+      p.GID_1 ??
       p.ADM1_PCODE ??
       p.PCODE ??
       p.CODE_1 ??
@@ -338,23 +340,10 @@ export default function Page() {
                     setProvinceOpts(opts);
                   }}
                   onSelectFeature={(f: F | null) => {
+                    // ProvinceLayer가 주입한 표준 속성(id/name). id는 드롭다운 옵션 값과 같은 키다.
                     const p = (f?.properties ?? {}) as Record<string, unknown>;
-                    const gid1 =
-                      (p.GID_1 as string | number | undefined) ??
-                      (p.ADM1_PCODE as string | number | undefined) ??
-                      (p.PCODE as string | number | undefined) ??
-                      (p.CODE_1 as string | number | undefined) ??
-                      (p.ID_1 as string | number | undefined) ??
-                      (p.PROV_CODE as string | number | undefined) ??
-                      (p.province_id as string | number | undefined) ??
-                      null;
-                    const name1 =
-                      (p.NAME_1 as string | undefined) ??
-                      (p.NAME as string | undefined) ??
-                      null;
-
-                    const idStr = gid1 != null ? String(gid1) : (f?.id != null ? String(f.id) : null);
-                    const nameStr = name1 ? String(name1) : null;
+                    const idStr = p.id != null ? String(p.id) : null;
+                    const nameStr = p.name != null ? String(p.name) : null;
 
                     setSelectedProvinceId(idStr);
                     setSelectedProvinceName(nameStr);
