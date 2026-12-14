@@ -28,8 +28,6 @@ type AdminUI = {
   country: string; // ISO3 ("LAO")
   state: string;   // province code/id
   district: string;
-  city: string;
-  village: string;
 };
 
 // -------- 유틸: 다양한 스키마 안전 대응 --------
@@ -103,8 +101,6 @@ export default function Page() {
     country: "",
     state: "",
     district: "",
-    city: "",
-    village: "",
   });
 
   // 드롭다운 옵션
@@ -113,8 +109,6 @@ export default function Page() {
   ]);
   const [provinceOpts, setProvinceOpts] = useState<Option[]>([]);
   const [districtOpts, setDistrictOpts] = useState<Option[]>([]);
-  const [cityOpts, setCityOpts] = useState<Option[]>([]);
-  const [villageOpts, setVillageOpts] = useState<Option[]>([]);
 
   // Province 동기화용 (id와 name을 각각 보관)
   const [selectedProvinceId, setSelectedProvinceId] = useState<string | null>(null);
@@ -132,9 +126,7 @@ export default function Page() {
     setSelectedProvinceName(null);
     setProvinceOpts([]);
     setDistrictOpts([]);
-    setCityOpts([]);
-    setVillageOpts([]);
-    setAdmin((p: AdminUI) => ({ ...p, state: "", district: "", city: "", village: "" }));
+    setAdmin((p: AdminUI) => ({ ...p, state: "", district: "" }));
   }, [admin.country]);
 
   // ✅ Province 선택 시 District 옵션을 '실데이터(GeoJSON)'로 채우기 (코드 또는 정규화된 이름 매칭)
@@ -143,9 +135,7 @@ export default function Page() {
     async function loadDistrictOptions() {
       if (!admin.country || (!selectedProvinceId && !selectedProvinceName)) {
         setDistrictOpts([]);
-        setCityOpts([]);
-        setVillageOpts([]);
-        setAdmin((prev: AdminUI) => ({ ...prev, district: "", city: "", village: "" }));
+        setAdmin((prev: AdminUI) => ({ ...prev, district: "" }));
         return;
       }
 
@@ -182,16 +172,10 @@ export default function Page() {
           .sort((a, b) => a.label.localeCompare(b.label));
 
         setDistrictOpts(opts);
-        setCityOpts([]);
-        setVillageOpts([]);
-        setAdmin((prev: AdminUI) => ({ ...prev, district: "", city: "", village: "" }));
+        setAdmin((prev: AdminUI) => ({ ...prev, district: "" }));
       } catch (e) {
         console.error("[district] load options failed:", e);
-        if (!aborted) {
-          setDistrictOpts([]);
-          setCityOpts([]);
-          setVillageOpts([]);
-        }
+        if (!aborted) setDistrictOpts([]);
       }
     }
     loadDistrictOptions();
@@ -199,21 +183,6 @@ export default function Page() {
       aborted = true;
     };
   }, [admin.country, selectedProvinceId, selectedProvinceName]);
-
-  // District 선택 시 시/마을 더미
-  useEffect(() => {
-    if (!admin.country || !admin.state || !admin.district) {
-      setCityOpts([]);
-      setVillageOpts([]);
-      return;
-    }
-    setCityOpts([{ value: "Central", label: "Central" }]);
-    setVillageOpts([
-      { value: "Village-01", label: "Village 01" },
-      { value: "Village-02", label: "Village 02" },
-    ]);
-    setAdmin((prev: AdminUI) => ({ ...prev, city: "", village: "" }));
-  }, [admin.country, admin.state, admin.district]);
 
   // 샘플 빌딩 로드
   useEffect(() => {
@@ -294,13 +263,11 @@ export default function Page() {
     if (!el) return;
     const onClick = (e: Event) => {
       e.preventDefault();
-      setAdmin({ country: "", state: "", district: "", city: "", village: "" });
+      setAdmin({ country: "", state: "", district: "" });
       setSelectedProvinceId(null);
       setSelectedProvinceName(null);
       setProvinceOpts([]);
       setDistrictOpts([]);
-      setCityOpts([]);
-      setVillageOpts([]);
       setSelected({ id: null, feature: null });
       setResetTick((t: number) => t + 1);
       map?.stop?.();
@@ -352,7 +319,7 @@ export default function Page() {
                 adminCountry={admin.country}
                 onPick={(iso: string | null) => {
                   const v = iso || "";
-                  setAdmin({ country: v, state: "", district: "", city: "", village: "" });
+                  setAdmin({ country: v, state: "", district: "" });
                   setSelectedProvinceId(null);
                   setSelectedProvinceName(null);
                 }}
@@ -395,8 +362,6 @@ export default function Page() {
                       ...prev,
                       state: idStr || "",
                       district: "",
-                      city: "",
-                      village: "",
                     }));
                   }}
                 />
@@ -448,7 +413,7 @@ export default function Page() {
                   <SelectField
                     value={admin.country}
                     onChange={(v) => {
-                      setAdmin({ country: v || "", state: "", district: "", city: "", village: "" });
+                      setAdmin({ country: v || "", state: "", district: "" });
                       setSelectedProvinceId(null);
                       setSelectedProvinceName(null);
                     }}
@@ -467,7 +432,7 @@ export default function Page() {
                         const picked = provinceOpts.find((o) => o.value === (v ?? ""));
                         setSelectedProvinceId(v || null);
                         setSelectedProvinceName(picked?.label ?? null);
-                        setAdmin((prev: AdminUI) => ({ ...prev, state: v || "", district: "", city: "", village: "" }));
+                        setAdmin((prev: AdminUI) => ({ ...prev, state: v || "", district: "" }));
                       }}
                       options={provinceOpts}
                       disabled={!admin.country}
@@ -481,36 +446,10 @@ export default function Page() {
                   <div className="w-40 transition-all duration-200 ease-out">
                     <SelectField
                       value={admin.district ?? ""}
-                      onChange={(v) => setAdmin((prev: AdminUI) => ({ ...prev, district: v || "", city: "", village: "" }))}
+                      onChange={(v) => setAdmin((prev: AdminUI) => ({ ...prev, district: v || "" }))}
                       options={districtOpts}
                       disabled={!admin.state}
                       placeholder="District"
-                    />
-                  </div>
-                )}
-
-                {/* City — District 선택 이후(더미) */}
-                {admin.district && (
-                  <div className="w-36 transition-all duration-200 ease-out">
-                    <SelectField
-                      value={admin.city}
-                      onChange={(v) => setAdmin((prev: AdminUI) => ({ ...prev, city: v || "", village: "" }))}
-                      options={cityOpts}
-                      disabled={!admin.district}
-                      placeholder="City"
-                    />
-                  </div>
-                )}
-
-                {/* Village — City 선택 이후(더미) */}
-                {admin.city && (
-                  <div className="w-36 transition-all duration-200 ease-out">
-                    <SelectField
-                      value={admin.village}
-                      onChange={(v) => setAdmin((prev: AdminUI) => ({ ...prev, village: v || "" }))}
-                      options={villageOpts}
-                      disabled={!admin.city}
-                      placeholder="Village"
                     />
                   </div>
                 )}
