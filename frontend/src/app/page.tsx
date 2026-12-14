@@ -339,8 +339,8 @@ export default function Page() {
   }
 
   return (
-    <main className="pt-14">
-      <div className="mx-auto px-1 md:px-2 -mt-14">
+    <div>
+      <div className="mx-auto px-1 md:px-2">
         <div className="rounded-lg shadow-md ring-1 ring-black/5 bg-white">
           <div className="relative h-[70dvh] md:h-[calc(100dvh-6.5rem)] lg:h-[calc(100dvh-6rem)]">
             {/* 지도 */}
@@ -544,10 +544,16 @@ export default function Page() {
         <div>© 2025 Project:Address</div>
         <div className="flex items-center gap-3">
           <a href="/about" className="hover:underline">About</a>
-          <a href="/tools" className="hover:underline">Data Studio</a>
-          <a href="https://github.com" target="_blank" rel="noreferrer" className="hover:underline">GitHub</a>
+          <a
+            href="https://github.com/brian7942/Project-Address-frontend"
+            target="_blank"
+            rel="noreferrer"
+            className="hover:underline"
+          >
+            GitHub
+          </a>
         </div>
       </footer>
-    </main>
+    </div>
   );
 }

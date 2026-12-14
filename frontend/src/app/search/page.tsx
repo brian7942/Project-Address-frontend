@@ -1,19 +1,19 @@
-import Header from "@/components/Header";
+interface SearchPageProps {
+  // Next.js 15: searchParams is a Promise
+  searchParams: Promise<{ q?: string | string[] }>;
+}
 
-export default function SearchPage({ searchParams }: { searchParams: { q?: string } }) {
-  const q = searchParams.q ?? "";
+export default async function SearchPage({ searchParams }: SearchPageProps) {
+  const { q } = await searchParams;
+  const query = (Array.isArray(q) ? q[0] : q) ?? "";
+
   return (
-    <>
-      <Header />
-      <main className="pt-14">
-        <section className="mx-auto max-w-screen-xl px-4 py-8">
-          <h1 className="text-2xl font-semibold">Search</h1>
-          <p className="mt-2 text-gray-600">
-            Query: <span className="font-mono">{q}</span>
-          </p>
-          {/* TODO: 실제 검색 결과를 여기에 렌더링 */}
-        </section>
-      </main>
-    </>
+    <section className="mx-auto max-w-screen-xl px-4 py-8">
+      <h1 className="text-2xl font-semibold">Search</h1>
+      <p className="mt-2 text-gray-600">
+        Query: <span className="font-mono">{query}</span>
+      </p>
+      {/* TODO: 실제 검색 결과를 여기에 렌더링 */}
+    </section>
   );
 }

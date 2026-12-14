@@ -14,9 +14,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="h-screen flex flex-col antialiased overflow-hidden">
-        <Header /> {/* fixed라면 여기엔 안 둬도 됨 */}
-        <main className="flex-1 pt-14 overflow-hidden">{children}</main>
+      <body className="h-dvh flex flex-col antialiased overflow-hidden">
+        <Header />
+        <main className="flex-1 pt-14 overflow-y-auto">{children}</main>
       </body>
     </html>
   );
