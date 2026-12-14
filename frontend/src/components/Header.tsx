@@ -7,8 +7,9 @@ import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 
 const NAV = [
-  { href: "/", label: "Home" },
-  { href: "/about", label: "About" },
+  // hideOnMobile: the logo already links home, and the search box needs the room
+  { href: "/", label: "Home", hideOnMobile: true },
+  { href: "/about", label: "About", hideOnMobile: false },
 ];
 
 const LOGO_SRC = "/project-address-logo.png";
@@ -69,7 +70,7 @@ export default function Header() {
           id="app-logo"  // ✅ page.tsx에서 이 id로 클릭을 감지해 전체 초기화
           href="/"
           aria-label="Go to Project:Address home"
-          className="ml-2 sm:ml-4 md:ml-6 lg:ml-10 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-300"
+          className="sm:ml-4 md:ml-6 lg:ml-10 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-300"
         >
           <span className="inline-flex items-center gap-2">
             <Image
@@ -79,7 +80,7 @@ export default function Header() {
               height={32}
               priority
               sizes="(max-width: 640px) 170px, (max-width: 768px) 150px, 170px"
-              className="h-8 w-auto md:h-9"
+              className="h-6 w-auto sm:h-8 md:h-9"
             />
           </span>
           <span className="sr-only">Project:Address</span>
@@ -137,7 +138,7 @@ export default function Header() {
               <Link
                 key={n.href}
                 href={n.href}
-                className={navLink(active)}
+                className={`${navLink(active)}${n.hideOnMobile ? " hidden sm:block" : ""}`}
                 aria-current={active ? "page" : undefined}
               >
                 {n.label}
