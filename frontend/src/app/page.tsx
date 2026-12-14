@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import type { FeatureCollection, Geometry, GeoJsonProperties, Feature } from "geojson";
-import type { Map as LeafletMap, Layer, LatLngBoundsLiteral } from "leaflet";
-import type { BuildingFC, BuildingProperties } from "@/types/geo";
+import type { Map as LeafletMap, LatLngBoundsLiteral } from "leaflet";
 import { provinceKeyFromHasc } from "@/lib/adminKeys";
 
 // shadcn/ui
@@ -12,7 +11,6 @@ import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@
 
 // CSR 전용
 const MapBase = dynamic(() => import("@/components/MapBase"), { ssr: false });
-const BuildingLayer = dynamic(() => import("@/components/layers/BuildingLayer"), { ssr: false });
 const CountryLayer = dynamic(() => import("@/components/layers/CountryLayer"), { ssr: false });
 const ProvinceLayer = dynamic(() => import("@/components/layers/ProvinceLayer"), { ssr: false });
 const DistrictLayer = dynamic(() => import("@/components/layers/DistrictLayer"), { ssr: false });
@@ -20,9 +18,6 @@ const DistrictLayer = dynamic(() => import("@/components/layers/DistrictLayer"),
 type FC = FeatureCollection<Geometry, GeoJsonProperties>;
 type F = Feature<Geometry, GeoJsonProperties>;
 type Option = { value: string; label: string };
-
-// Leaflet Layer 중 bringToFront를 가진 Path 계열만 안전 호출하기 위한 협소 타입
-type BringToFrontCapable = Layer & { bringToFront?: () => void };
 
 // 페이지 로컬 UI 상태 타입 (드롭다운 값 보관용)
 type AdminUI = {
@@ -92,11 +87,6 @@ function normalizeAdmName(s?: string | null) {
 
 export default function Page() {
   const [map, setMap] = useState<LeafletMap | null>(null);
-  const [buildings, setBuildings] = useState<FC | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const [selected, setSelected] = useState<{ id: string | null; feature: F | null }>({ id: null, feature: null });
 
   // 행정 선택 상태 (District 포함)
   const [admin, setAdmin] = useState<AdminUI>({
@@ -186,79 +176,6 @@ export default function Page() {
     };
   }, [admin.country, selectedProvinceId, selectedProvinceName]);
 
-  // 샘플 빌딩 로드
-  useEffect(() => {
-    if (!map) return;
-    let aborted = false;
-    (async () => {
-      setIsLoading(true);
-      setLoadError(null);
-      try {
-        const res = await fetch("/sample-buildings.geojson", { cache: "no-store" });
-        if (!res.ok) throw new Error(`Failed to load sample-buildings.geojson (HTTP ${res.status})`);
-        const fc = (await res.json()) as FC;
-        if (aborted) return;
-
-        setBuildings(fc);
-
-        const Lmod = await import("leaflet");
-        const layer = Lmod.geoJSON(fc); // L.GeoJSON 반환
-        const bb = layer.getBounds?.(); // LatLngBounds
-        if (bb?.isValid?.()) {
-          map.fitBounds(bb, { padding: [16, 16] });
-          if (map.getZoom() < 16) map.setZoom(16);
-        }
-      } catch (e) {
-        console.error("[sample] load failed:", e);
-        if (!aborted) setLoadError(e instanceof Error ? e.message : "Unknown error");
-      } finally {
-        if (!aborted) setIsLoading(false);
-      }
-    })();
-    return () => {
-      aborted = true;
-    };
-  }, [map]);
-
-  // ✅ BuildingLayer가 요구하는 BuildingFC로 변환
-  const buildingFC = useMemo<BuildingFC | null>(() => {
-    if (!buildings) return null;
-    const features = (buildings.features ?? [])
-      .filter((f) => f.geometry?.type === "Point")
-      .map((f) => {
-        const p = (f.properties ?? {}) as Record<string, unknown>;
-        const props: BuildingProperties = {
-          id: String(
-            (p.id as string | number | undefined) ??
-              (f.id as string | number | undefined) ??
-              ""
-          ),
-          name: (p.name as string | null | undefined) ?? null,
-          housenumber: (p.housenumber as string | null | undefined) ?? null,
-          street: (p.street as string | null | undefined) ?? null,
-          road_id: (p.road_id as string | null | undefined) ?? null,
-          village: (p.village as string | null | undefined) ?? null,
-          district: (p.district as string | null | undefined) ?? null,
-          province: (p.province as string | null | undefined) ?? null,
-          country: (p.country as string | null | undefined) ?? null,
-        };
-        return { ...f, properties: props };
-      });
-    return { type: "FeatureCollection", features };
-  }, [buildings]);
-
-  // BuildingLayer 시그니처에 맞춰 타입 지정
-  function onSelect(f: Feature<Geometry, BuildingProperties>, layer: Layer) {
-    const id =
-      (f.properties?.id as string | number | undefined) ??
-      (f.id as string | number | undefined) ??
-      null;
-    setSelected({ id: id != null ? String(id) : null, feature: f as unknown as F });
-
-    // bringToFront는 Path 계열에서만 존재 → 안전 캐스팅 후 옵셔널 호출
-    (layer as BringToFrontCapable | null)?.bringToFront?.();
-  }
-
   // 헤더 로고 클릭 시 완전 초기화
   useEffect(() => {
     const el = document.getElementById("app-logo") || document.getElementById("site-logo");
@@ -270,7 +187,6 @@ export default function Page() {
       setSelectedProvinceName(null);
       setProvinceOpts([]);
       setDistrictOpts([]);
-      setSelected({ id: null, feature: null });
       setResetTick((t: number) => t + 1);
       map?.stop?.();
     };
@@ -380,11 +296,6 @@ export default function Page() {
                   }}
                 />
               )}
-
-              {/* 건물 레이어 */}
-              {buildingFC && !loadError && (
-                <BuildingLayer data={buildingFC} selectedId={selected.id} onSelect={onSelect} />
-              )}
             </MapBase>
 
             {/* 컨트롤 오버레이 */}
@@ -452,18 +363,6 @@ export default function Page() {
                 </button> */}
               </div>
             </div>
-
-            {/* 로더/에러 */}
-            {isLoading && (
-              <div className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-md border bg-white px-2 py-1.5 text-xs shadow z-[1900]">
-                Loading sample buildings…
-              </div>
-            )}
-            {loadError && (
-              <div className="pointer-events-auto absolute left-1/2 top-2 -translate-x-1/2 rounded-md border bg-white px-2 py-1.5 text-xs text-red-600 shadow z-[1900]">
-                Failed to load data: {loadError}
-              </div>
-            )}
           </div>
         </div>
       </div>
